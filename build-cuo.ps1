@@ -16,7 +16,7 @@
     PluginHost.cs. No extra step is needed to "expose" those delegates: they are part
     of the committed client source, so any BootstrapHostMode build bakes them in.
 
-    Output goes to bin/dist (same location the existing build uses), alongside the
+    Output goes to bin/dist (bin/dist-<rid> for RIDs other than win-x64), alongside the
     native runtime deps (SDL3.dll, FAudio.dll, FNA3D.dll, zlib.dll, ...).
 
 .PARAMETER Rid
@@ -61,7 +61,9 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot      = $PSScriptRoot
 $clientProject = Join-Path $repoRoot "src/ClassicUO.Client/ClassicUO.Client.csproj"
-$outputDir     = Join-Path $repoRoot "bin/dist"
+# win-x64 keeps the historical bin/dist; other Windows RIDs (win-arm64) get bin/dist-<rid> so an arm64
+# build can never overwrite the x64 cuo.dll/natives (same file names) that a later x64 ship copies.
+$outputDir     = if ($Rid -eq 'win-x64') { Join-Path $repoRoot 'bin/dist' } else { Join-Path $repoRoot "bin/dist-$Rid" }
 
 if (-not (Test-Path $clientProject)) {
     throw "Client project not found at $clientProject - run this script from the ClassicUO repo root."
