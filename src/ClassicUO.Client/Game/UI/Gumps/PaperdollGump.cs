@@ -32,6 +32,38 @@ namespace ClassicUO.Game.UI.Gumps
         private GumpPic _picBase;
         private GumpPic _profilePic;
         private readonly List<EquipmentSlot> _slots = new List<EquipmentSlot>();
+
+        // Layout of the equipment slot cells (19x20) that frame the paperdoll:
+        // one cell per equippable layer (Layer.OneHanded..Layer.Legs, minus the
+        // body-part layers Hair/Beard/Face and the Backpack, which has its own
+        // spot). Left column x=2, right column x=162, cells 21px apart. Edit a
+        // row here to move a cell.
+        private static readonly (Layer Layer, int X, int Y)[] EquipmentSlotLayout =
+        {
+            // left column (x=2)
+            (Layer.Skirt,      2,  28),
+            (Layer.Waist,      2,  49),
+            (Layer.Helmet,     2,  70),
+            (Layer.Earrings,   2,  91),
+            (Layer.Necklace,   2, 112),
+            (Layer.Ring,       2, 133),
+            (Layer.Bracelet,   2, 154),
+            (Layer.Tunic,      2, 175),
+            (Layer.OneHanded,  2, 196),
+            (Layer.TwoHanded,  2, 217),
+            (Layer.Talisman,   2, 238),
+            (Layer.Legs,       2, 259),
+
+            // right column (x=162)
+            (Layer.Torso,    162,  28),
+            (Layer.Shirt,    162,  49),
+            (Layer.Robe,     162,  70),
+            (Layer.Gloves,   162,  91),
+            (Layer.Pants,    162, 112),
+            (Layer.Arms,     162, 133),
+            (Layer.Cloak,    162, 154),
+            (Layer.Shoes,    162, 175),
+        };
         private Label _titleLabel;
         private GumpPic _virtueMenuPic;
         private Button _warModeBtn;
@@ -258,29 +290,13 @@ namespace ClassicUO.Game.UI.Gumps
             Add(_virtueMenuPic = new GumpPic(80, 4, 0x0071, 0));
             _virtueMenuPic.MouseDoubleClick += VirtueMenu_MouseDoubleClickEvent;
 
-            // Equipment slots for hat/earrings/neck/ring/bracelet
-
-            // add left
-            var initialPos = new Point(2, 70);
-
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y, Layer.Helmet, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21, Layer.Earrings, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 2, Layer.Necklace, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 3, Layer.Ring, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 4, Layer.Bracelet, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 5, Layer.Tunic, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 6, Layer.OneHanded, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 7, Layer.TwoHanded, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 8, Layer.Talisman, this));
-
-            // add right
-            initialPos.X = 160 + 2;
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y, Layer.Robe, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21, Layer.Gloves, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 2, Layer.Pants, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 3, Layer.Arms, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 4, Layer.Cloak, this));
-            _slots.Add(new EquipmentSlot(0, initialPos.X, initialPos.Y + 21 * 5, Layer.Shoes, this));
+            // Equipment slots framing the paperdoll. Two columns of 19x20 cells;
+            // one cell per equippable layer. Positions live in the layout table
+            // below (EquipmentSlotLayout) — nudge there if a cell overlaps.
+            foreach ((Layer layer, int sx, int sy) in EquipmentSlotLayout)
+            {
+                _slots.Add(new EquipmentSlot(0, sx, sy, layer, this));
+            }
 
             foreach (var slot in _slots)
                 Add(slot);
