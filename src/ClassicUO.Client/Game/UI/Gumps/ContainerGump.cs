@@ -34,6 +34,7 @@ namespace ClassicUO.Game.UI.Gumps
         private Button _gridResizeButton;
         private bool _gridResizeClicked;
         private Point _gridResizeStart;
+        private bool _layoutAllowsOutside;
 
         private const int GRID_MIN_WIDTH = 72;
         private const int GRID_MIN_HEIGHT = 58;
@@ -824,6 +825,7 @@ namespace ClassicUO.Game.UI.Gumps
             }
 
             Clear();
+            _layoutAllowsOutside = false;
             BuildGump();
 
             Entity container = World.Get(LocalSerial);
@@ -861,6 +863,16 @@ namespace ClassicUO.Game.UI.Gumps
         private float GetScale()
         {
             return (IsChessboard || IsBackgammonBoard) ? 1f : UIManager.ContainerScale;
+        }
+
+        public override void HitTest(int x, int y, ref Control res)
+        {
+            base.HitTest(x, y, ref res);
+
+            if (_layoutAllowsOutside)
+            {
+                ContainerLayoutHitTest.Outside(this, x, y, ref res, static c => c is ItemGump);
+            }
         }
 
         private void ItemsOnAdded()
@@ -953,6 +965,8 @@ namespace ClassicUO.Game.UI.Gumps
             }
 
             var bounds = new ContainerLayoutBounds(_data.Bounds.X, _data.Bounds.Y, _data.Bounds.Width, _data.Bounds.Height);
+
+            _layoutAllowsOutside = layout.AllowOutside;
 
             foreach (ContainerLayoutPosition position in PluginContainerLayoutEngine.Arrange(input, layout, bounds, LocalSerial))
             {

@@ -397,7 +397,7 @@ namespace ClassicUO.Game.UI.Controls
         internal event EventHandler<KeyboardEventArgs> KeyDown, KeyUp;
 
 
-        public void HitTest(int x, int y, ref Control res)
+        public virtual void HitTest(int x, int y, ref Control res)
         {
             if (!IsVisible || !IsEnabled || IsDisposed)
             {
