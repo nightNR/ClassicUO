@@ -71,6 +71,12 @@ namespace ClassicUO.Game.GameObjects
 
         public void FixHue(ushort hue)
         {
+            Hue = NormalizeHue(hue);
+        }
+
+        /// <summary>The hue as stored on an entity: out-of-range colours collapse to 1, flag bits survive.</summary>
+        public static ushort NormalizeHue(ushort hue)
+        {
             ushort fixedColor = (ushort) (hue & 0x3FFF);
 
             if (fixedColor != 0)
@@ -87,7 +93,7 @@ namespace ClassicUO.Game.GameObjects
                 fixedColor = (ushort) (hue & 0x8000);
             }
 
-            Hue = fixedColor;
+            return fixedColor;
         }
 
         public void UpdateHits(byte perc)
