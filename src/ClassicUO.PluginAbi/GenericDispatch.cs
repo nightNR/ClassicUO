@@ -90,6 +90,10 @@ public static class GenericOpcodes
     /// Args: a <see cref="ContainerLayoutCodec"/> payload that replaces the whole set of container
     /// layouts; an empty set clears them. Returns 0, or -2 when the payload is malformed or of an
     /// unknown version (the previous set stays).
+    /// The payload starts with a codec version byte. An unknown version or a malformed payload returns -2,
+    /// the previously stored set is kept, and there is no fallback to an older version.
+    /// Must be called on the game thread only: the caller marshals onto it, and the handler touches UI
+    /// state (open container gumps) without locking.
     /// </summary>
     public const int SetContainerLayouts = 10;
 }

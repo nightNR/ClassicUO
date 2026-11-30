@@ -13,6 +13,11 @@ namespace ClassicUO.Game.Managers
     /// </summary>
     internal static unsafe class PluginGenericDispatch
     {
+        /// <summary>
+        /// Dispatches one generic opcode. Must be called on the game thread only: the caller marshals onto it,
+        /// and opcode handlers (for example <see cref="GenericOpcodes.SetContainerLayouts"/>) touch UI state
+        /// without locking.
+        /// </summary>
         public static int Invoke(int opcode, IntPtr argsPtr, int argsLen, IntPtr outBuf, int outCap)
         {
             switch (opcode)
