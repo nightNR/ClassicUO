@@ -85,6 +85,13 @@ public static class GenericOpcodes
 
     /// <summary>Drops a queued/session profile override so the character's assigned profile applies again on next load. Args: none. Result: none.</summary>
     public const int ClearProfileOverride = 9;
+
+    /// <summary>
+    /// Args: a <see cref="ContainerLayoutCodec"/> payload that replaces the whole set of container
+    /// layouts; an empty set clears them. Returns 0, or -2 when the payload is malformed or of an
+    /// unknown version (the previous set stays).
+    /// </summary>
+    public const int SetContainerLayouts = 10;
 }
 
 /// <summary>
