@@ -236,6 +236,114 @@ namespace ClassicUO.UnitTests.Game.Managers
             Assert.Equal(At((0, 0), (0, 20)), Run(section, new ContainerLayoutBounds(0, 0, 30, 100), Item(1), Item(2)));
         }
 
+        private static readonly ContainerLayoutBounds Backpack = new(44, 65, 186, 159);
+
+        private static ContainerLayoutItem Flat(uint serial, ushort graphic = A) => Item(serial, graphic, w: 30, h: 15);
+
+        [Fact]
+        public void Unset_start_with_left_direction_begins_at_the_right_edge()
+        {
+            var section = Section(Rule());
+            section.Direction = ContainerLayoutDirection.Left;
+            section.Step = 20;
+            section.WrapShift = 25;
+
+            Assert.Equal(At((156, 65), (136, 65), (116, 65), (96, 65), (76, 65), (56, 65), (156, 90), (136, 90)),
+                Run(section, Backpack, Flat(1), Flat(2), Flat(3), Flat(4), Flat(5), Flat(6), Flat(7), Flat(8)));
+        }
+
+        [Fact]
+        public void Unset_start_with_up_direction_begins_at_the_bottom_edge()
+        {
+            var section = Section(Rule());
+            section.Direction = ContainerLayoutDirection.Up;
+            section.Step = 20;
+            section.WrapShift = 35;
+
+            Assert.Equal(At((44, 144), (44, 124), (44, 104), (44, 84), (79, 144), (79, 124)),
+                Run(section, Backpack, Flat(1), Flat(2), Flat(3), Flat(4), Flat(5), Flat(6)));
+        }
+
+        [Fact]
+        public void Unset_start_with_up_wrap_stacks_rows_from_the_bottom_edge()
+        {
+            var section = Section(Rule());
+            section.WrapDirection = ContainerLayoutDirection.Up;
+            section.Step = 40;
+
+            Assert.Equal(At((44, 144), (84, 144), (124, 144), (44, 124), (84, 124)),
+                Run(section, Backpack, Flat(1), Flat(2), Flat(3), Flat(4), Flat(5)));
+        }
+
+        [Fact]
+        public void Unset_start_with_left_wrap_stacks_columns_from_the_right_edge()
+        {
+            var section = Section(Rule());
+            section.Direction = ContainerLayoutDirection.Down;
+            section.WrapDirection = ContainerLayoutDirection.Left;
+            section.Step = 40;
+            section.WrapShift = 35;
+
+            Assert.Equal(At((156, 65), (156, 105), (121, 65), (121, 105)),
+                Run(section, Backpack, Flat(1), Flat(2), Flat(3), Flat(4)));
+        }
+
+        [Fact]
+        public void Unset_start_with_left_direction_places_blocks_leftwards()
+        {
+            var first = Rule(A);
+            first.MaxGroupLength = 40;
+            var section = Section(first, Rule(B));
+            section.Mode = ContainerLayoutMode.Blocks;
+            section.Direction = ContainerLayoutDirection.Left;
+            section.Step = 20;
+
+            Assert.Equal(At((166, 65), (146, 65), (166, 85), (121, 65), (101, 65)),
+                Run(section, Backpack, Item(1), Item(2), Item(3), Item(4, B), Item(5, B)));
+        }
+
+        [Fact]
+        public void Unset_start_is_decided_per_axis()
+        {
+            var section = Section(Rule());
+            section.Direction = ContainerLayoutDirection.Left;
+            section.WrapDirection = ContainerLayoutDirection.Up;
+            section.Step = 20;
+            section.StartX = 100;
+
+            Assert.Equal(At((100, 144), (80, 144)), Run(section, Backpack, Flat(1), Flat(2)));
+
+            section.StartX = null;
+            section.StartY = 80;
+
+            Assert.Equal(At((156, 80), (136, 80)), Run(section, Backpack, Flat(1), Flat(2)));
+        }
+
+        [Fact]
+        public void Unset_start_is_sized_by_the_first_piece_of_the_first_matching_rule()
+        {
+            var section = Section(Rule(A), Rule(B));
+            section.Direction = ContainerLayoutDirection.Left;
+            section.WrapDirection = ContainerLayoutDirection.Up;
+            section.Step = 20;
+
+            Assert.Equal(At((156, 144), (136, 144)),
+                Run(section, Backpack, Item(2, B, w: 10, h: 10), Flat(1, B)));
+        }
+
+        [Fact]
+        public void Unset_start_ignores_rule_direction_overrides()
+        {
+            var rule = Rule();
+            rule.Direction = ContainerLayoutDirection.Right;
+            var section = Section(rule);
+            section.Direction = ContainerLayoutDirection.Left;
+            section.Step = 20;
+            section.WrapShift = 25;
+
+            Assert.Equal(At((156, 65), (156, 90)), Run(section, Backpack, Flat(1), Flat(2)));
+        }
+
         [Fact]
         public void Pile_stops_at_the_limit()
         {

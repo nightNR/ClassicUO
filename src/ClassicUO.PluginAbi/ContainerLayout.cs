@@ -61,7 +61,11 @@ public sealed class ContainerLayoutSection
 
     public ContainerLayoutMode Mode { get; set; }
 
-    /// <summary>Position of the first piece; null = the container's left / top edge.</summary>
+    /// <summary>
+    /// Top-left corner of the first piece; null = the container's left / top edge. When the direction
+    /// or wrap direction is Left (X) or Up (Y), null instead puts the piece against the right / bottom
+    /// edge. A wrap direction parallel to the direction does not count.
+    /// </summary>
     public int? StartX { get; set; }
 
     public int? StartY { get; set; }

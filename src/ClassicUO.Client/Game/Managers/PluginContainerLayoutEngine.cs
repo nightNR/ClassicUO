@@ -89,9 +89,15 @@ namespace ClassicUO.Game.Managers
                 (rule < 0 ? unplaced : groups[rule]).Add(item);
             }
 
+            foreach (List<ContainerLayoutItem> group in groups)
+            {
+                group.Sort(static (a, b) => a.Serial.CompareTo(b.Serial));
+            }
+
             var arranged = new List<ContainerLayoutPosition>(items.Count);
             var reserved = new List<Rectangle>();
-            var chain = new Chain(section.StartX ?? bounds.Left, section.StartY ?? bounds.Top);
+            Point unset = DefaultStart(groups, section, bounds);
+            var chain = new Chain(section.StartX ?? unset.X, section.StartY ?? unset.Y);
 
             for (int i = 0; i < groups.Length; i++)
             {
@@ -108,8 +114,6 @@ namespace ClassicUO.Game.Managers
                 {
                     continue;
                 }
-
-                group.Sort(static (a, b) => a.Serial.CompareTo(b.Serial));
 
                 List<Piece> pieces = PlaceGroup(group, rule, section, bounds, chain);
 
@@ -164,6 +168,36 @@ namespace ClassicUO.Game.Managers
             }
 
             return -1;
+        }
+
+        /// <summary>
+        /// Start used for the coordinates the section leaves unset: the left / top edge, or the right /
+        /// bottom edge when the layout runs Left / Up, so that it has room. <paramref name="groups"/>
+        /// must be sorted.
+        /// </summary>
+        private static Point DefaultStart(
+            List<ContainerLayoutItem>[] groups, ContainerLayoutSection section, ContainerLayoutBounds bounds)
+        {
+            Dir main = section.Direction;
+            Dir cross = ResolveWrap(main, section.WrapDirection);
+            int width = 0;
+            int height = 0;
+
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if (groups[i].Count > 0 && section.Rules[i].Placement != ContainerLayoutPlacement.Absolute)
+                {
+                    width = groups[i][0].Width;
+                    height = groups[i][0].Height;
+
+                    break;
+                }
+            }
+
+            return new Point(
+                main == Dir.Left || cross == Dir.Left ? bounds.Right - width : bounds.Left,
+                main == Dir.Up || cross == Dir.Up ? bounds.Bottom - height : bounds.Top
+            );
         }
 
         private static List<Piece> PlaceGroup(
