@@ -119,6 +119,83 @@ namespace ClassicUO.UnitTests.Game.Managers
         }
 
         [Fact]
+        public void Accepts_exactly_max_count_sections()
+        {
+            Assert.True(ContainerLayoutCodec.TryDecode(SectionPayload(ContainerLayoutCodec.MaxCount), out var sections));
+            Assert.Equal(ContainerLayoutCodec.MaxCount, sections.Count);
+        }
+
+        [Fact]
+        public void Rejects_max_count_plus_one_sections()
+        {
+            Assert.False(Decodes(SectionPayload(ContainerLayoutCodec.MaxCount + 1)));
+        }
+
+        [Fact]
+        public void Accepts_exactly_max_count_rules()
+        {
+            Assert.True(ContainerLayoutCodec.TryDecode(RulePayload(ContainerLayoutCodec.MaxCount), out var sections));
+            Assert.Equal(ContainerLayoutCodec.MaxCount, sections[0].Rules.Count);
+        }
+
+        [Fact]
+        public void Rejects_max_count_plus_one_rules()
+        {
+            Assert.False(Decodes(RulePayload(ContainerLayoutCodec.MaxCount + 1)));
+        }
+
+        /// <summary>One default section without its version and section count: every byte after the count header.</summary>
+        private static byte[] SectionBody()
+        {
+            byte[] encoded = ContainerLayoutCodec.Encode(new[] { new ContainerLayoutSection() });
+
+            return encoded[5..];
+        }
+
+        /// <summary>Version, section count, then <paramref name="count"/> copies of a valid empty section.</summary>
+        private static byte[] SectionPayload(int count)
+        {
+            var payload = new List<byte> { ContainerLayoutCodec.Version };
+            payload.AddRange(BitConverter.GetBytes(count));
+
+            byte[] body = SectionBody();
+
+            for (int i = 0; i < count; i++)
+                payload.AddRange(body);
+
+            return payload.ToArray();
+        }
+
+        /// <summary>One rule, exactly as the encoder writes it, without the rule count in front of it.</summary>
+        private static byte[] RuleBytes()
+        {
+            byte[] header = SectionBody()[..^4];
+            byte[] encoded = ContainerLayoutCodec.Encode(new[]
+            {
+                new ContainerLayoutSection { Rules = { new ContainerLayoutRule { Graphic = 0x0EED } } },
+            });
+
+            // version(1) + section count(4) + section header + rule count(4)
+            return encoded[(5 + header.Length + 4)..];
+        }
+
+        /// <summary>Version, one section with a valid header, then a rule count of <paramref name="count"/> and that many rules.</summary>
+        private static byte[] RulePayload(int count)
+        {
+            var payload = new List<byte> { ContainerLayoutCodec.Version };
+            payload.AddRange(BitConverter.GetBytes(1));
+            payload.AddRange(SectionBody()[..^4]);
+            payload.AddRange(BitConverter.GetBytes(count));
+
+            byte[] rule = RuleBytes();
+
+            for (int i = 0; i < count; i++)
+                payload.AddRange(rule);
+
+            return payload.ToArray();
+        }
+
+        [Fact]
         public void Clamps_numbers_on_decode()
         {
             var section = new ContainerLayoutSection { Step = 2_000_000, StartX = -2_000_000 };
