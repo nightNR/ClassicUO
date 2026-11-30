@@ -47,6 +47,9 @@ namespace ClassicUO.Game.Managers
                 case GenericOpcodes.ClearProfileOverride:
                     return PluginProfiles.ClearOverride();
 
+                case GenericOpcodes.SetContainerLayouts:
+                    return PluginContainerLayouts.Invoke(argsPtr, argsLen);
+
                 default:
                     return -1; // unknown opcode
             }
@@ -121,6 +124,7 @@ namespace ClassicUO.Game.Managers
                 GenericOpcodes.GetActiveProfile,
                 GenericOpcodes.SwitchProfile,
                 GenericOpcodes.ClearProfileOverride,
+                GenericOpcodes.SetContainerLayouts,
             ];
 
             int needed = opcodes.Length * sizeof(int);
