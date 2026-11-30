@@ -8,9 +8,11 @@ using ClassicUO.Game.Managers;
 using ClassicUO.Game.Scenes;
 using ClassicUO.Game.UI.Controls;
 using ClassicUO.Input;
+using ClassicUO.PluginAbi;
 using ClassicUO.Renderer;
 using Microsoft.Xna.Framework;
 using System;
+using System.Collections.Generic;
 using System.Xml;
 
 namespace ClassicUO.Game.UI.Gumps
@@ -872,6 +874,12 @@ namespace ClassicUO.Game.UI.Gumps
 
             bool is_corpse = container.Graphic == 0x2006;
 
+            ContainerLayoutSection layout = IsChessboard || IsBackgammonBoard
+                ? null
+                : PluginContainerLayouts.Find(LocalSerial, World.Player?.FindItemByLayer(Layer.Backpack)?.Serial ?? 0);
+
+            List<Item> arranged = layout != null ? new List<Item>() : null;
+
             for (LinkedObject i = container.Items; i != null; i = i.Next)
             {
                 Item item = (Item)i;
@@ -904,37 +912,87 @@ namespace ClassicUO.Game.UI.Gumps
                     continue;
                 }
 
-                ItemGump itemControl = new ItemGump(
-                    this,
-                    item.Serial,
-                    (ushort)(
-                        item.DisplayedGraphic
-                        - ((IsChessboard || IsBackgammonBoard) ? Constants.ITEM_GUMP_TEXTURE_OFFSET : 0)
-                    ),
-                    item.Hue,
-                    item.X,
-                    item.Y,
-                    (IsChessboard || IsBackgammonBoard)
+                if (arranged != null)
+                {
+                    arranged.Add(item);
+                }
+                else
+                {
+                    AddItemControl(item, (short)item.X, (short)item.Y - (IsChessboard ? 20 : 0));
+                }
+            }
+
+            if (arranged != null)
+            {
+                AddArrangedItems(layout, arranged);
+            }
+        }
+
+        /// <summary>Adds the items where a plugin layout puts them. <c>item.X/Y</c> keep the server position.</summary>
+        private void AddArrangedItems(ContainerLayoutSection layout, List<Item> items)
+        {
+            bool scaleItems = ProfileManager.CurrentProfile?.ScaleItemsInsideContainers == true;
+            float scale = GetScale();
+            var input = new List<ContainerLayoutItem>(items.Count);
+            var bySerial = new Dictionary<uint, Item>(items.Count);
+
+            foreach (Item item in items)
+            {
+                ref readonly var art = ref Client.Game.UO.Arts.GetArt(item.DisplayedGraphic);
+                bool hasArt = art.Texture != null;
+
+                (int width, int height) = PluginContainerLayoutEngine.ItemSize(
+                    hasArt ? art.UV.Width : 0,
+                    hasArt ? art.UV.Height : 0,
+                    scaleItems,
+                    scale
                 );
 
-                itemControl.IsVisible = !IsMinimized;
-
-                float scale = GetScale();
-
-                if (
-                    ProfileManager.CurrentProfile != null
-                    && ProfileManager.CurrentProfile.ScaleItemsInsideContainers
-                )
-                {
-                    itemControl.Width = (int)(itemControl.Width * scale);
-                    itemControl.Height = (int)(itemControl.Height * scale);
-                }
-
-                itemControl.X = (int)((short)item.X * scale);
-                itemControl.Y = (int)(((short)item.Y - (IsChessboard ? 20 : 0)) * scale);
-
-                Add(itemControl);
+                input.Add(new ContainerLayoutItem(item.Serial, item.Graphic, item.Hue, (short)item.X, (short)item.Y, width, height));
+                bySerial[item.Serial] = item;
             }
+
+            var bounds = new ContainerLayoutBounds(_data.Bounds.X, _data.Bounds.Y, _data.Bounds.Width, _data.Bounds.Height);
+
+            foreach (ContainerLayoutPosition position in PluginContainerLayoutEngine.Arrange(input, layout, bounds, LocalSerial))
+            {
+                AddItemControl(bySerial[position.Serial], position.X, position.Y);
+            }
+        }
+
+        /// <summary><paramref name="x"/> and <paramref name="y"/> are unscaled container coordinates.</summary>
+        private void AddItemControl(Item item, int x, int y)
+        {
+            ItemGump itemControl = new ItemGump(
+                this,
+                item.Serial,
+                (ushort)(
+                    item.DisplayedGraphic
+                    - ((IsChessboard || IsBackgammonBoard) ? Constants.ITEM_GUMP_TEXTURE_OFFSET : 0)
+                ),
+                item.Hue,
+                item.X,
+                item.Y,
+                (IsChessboard || IsBackgammonBoard)
+            );
+
+            itemControl.IsVisible = !IsMinimized;
+
+            float scale = GetScale();
+
+            if (
+                ProfileManager.CurrentProfile != null
+                && ProfileManager.CurrentProfile.ScaleItemsInsideContainers
+            )
+            {
+                itemControl.Width = (int)(itemControl.Width * scale);
+                itemControl.Height = (int)(itemControl.Height * scale);
+            }
+
+            itemControl.X = (int)(x * scale);
+            itemControl.Y = (int)(y * scale);
+
+            Add(itemControl);
         }
 
         public void CheckItemControlPosition(Item item)
