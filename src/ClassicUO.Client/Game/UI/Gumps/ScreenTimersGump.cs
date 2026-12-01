@@ -83,7 +83,7 @@ namespace ClassicUO.Game.UI.Gumps
                     // Viewport: same fixed X/Y/group math, but relative to the game
                     // viewport's top-left instead - lets a plugin dock a timer to the
                     // world view without caring where toolbars/side panels put it.
-                    // WindowBottom: Y counts up from the window's bottom edge. Resolved
+                    // ViewportBottom: Y counts up from the viewport's bottom edge. Resolved
                     // every frame, so it follows resizes and UI scale changes, which a
                     // plugin cannot see.
                     StackDirection dir = StackDirection.Down;
@@ -94,23 +94,20 @@ namespace ClassicUO.Game.UI.Gumps
                     }
 
                     int extent = ScreenTimers.DefaultExtent(e.Shape, dir, e.Width, e.Height);
-                    if (e.AnchorKind == AnchorKind.WindowBottom)
+                    Rectangle bounds = Client.Game.Scene.Camera.Bounds;
+                    if (e.AnchorKind == AnchorKind.ViewportBottom)
                     {
-                        // Height of the UI render target this gump draws into. It comes from the
-                        // back buffer, which can lag behind the window size.
-                        int uiHeight = (int)(Client.Game.GraphicManager.PreferredBackBufferHeight / Client.Game.DpiScale);
-                        (px, py) = ScreenTimers.ComputeWindowBottomPosition(e, group, extent, uiHeight);
+                        (px, py) = ScreenTimers.ComputeBottomPosition(e, group, extent, bounds.Bottom);
+                        px += bounds.X;
                     }
                     else
                     {
                         (px, py) = ScreenTimers.ComputePosition(e, group, extent);
-                    }
-
-                    if (e.AnchorKind == AnchorKind.Viewport)
-                    {
-                        Rectangle bounds = Client.Game.Scene.Camera.Bounds;
-                        px += bounds.X;
-                        py += bounds.Y;
+                        if (e.AnchorKind == AnchorKind.Viewport)
+                        {
+                            px += bounds.X;
+                            py += bounds.Y;
+                        }
                     }
                 }
 

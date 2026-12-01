@@ -111,29 +111,29 @@ namespace ClassicUO.UnitTests.Game.Managers
         [InlineData(1000)]
         [InlineData(720)]
         [InlineData(540)]
-        public void ComputeWindowBottomPosition_Lone_CountsYUpFromBottomEdge(int windowHeight)
+        public void ComputeBottomPosition_Lone_CountsYUpFromBottom(int bottom)
         {
             ScreenTimers.AddOrUpdate(1, TimerShape.Bar, 1000, 0, groupId: 0, x: 16, y: 47, 0, 0, null, false, now: 0,
-                anchorKind: AnchorKind.WindowBottom);
+                anchorKind: AnchorKind.ViewportBottom);
             var e = ScreenTimers.Entries[1];
 
-            var pos = ScreenTimers.ComputeWindowBottomPosition(e, default, extent: 14, windowHeight);
+            var pos = ScreenTimers.ComputeBottomPosition(e, default, extent: 14, bottom);
 
-            Assert.Equal((16, windowHeight - 47), pos);
+            Assert.Equal((16, bottom - 47), pos);
         }
 
         [Fact]
-        public void ComputeWindowBottomPosition_Group_AnchorCountsFromBottom_StackKeepsDirection()
+        public void ComputeBottomPosition_Group_AnchorCountsFromBottom_StackKeepsDirection()
         {
             ScreenTimers.DefineGroup(9, x: 100, y: 200, StackDirection.Up, gap: 5);
             ScreenTimers.AddOrUpdate(1, TimerShape.Bar, 1000, 0, 9, 0, 0, 0, 0, null, false, now: 0,
-                anchorKind: AnchorKind.WindowBottom); // order 0
+                anchorKind: AnchorKind.ViewportBottom); // order 0
             ScreenTimers.AddOrUpdate(2, TimerShape.Bar, 1000, 0, 9, 0, 0, 0, 0, null, false, now: 0,
-                anchorKind: AnchorKind.WindowBottom); // order 1
+                anchorKind: AnchorKind.ViewportBottom); // order 1
             Assert.True(ScreenTimers.TryGetGroup(9, out var g));
 
-            Assert.Equal((100, 800), ScreenTimers.ComputeWindowBottomPosition(ScreenTimers.Entries[1], g, 20, 1000));
-            Assert.Equal((100, 775), ScreenTimers.ComputeWindowBottomPosition(ScreenTimers.Entries[2], g, 20, 1000));
+            Assert.Equal((100, 800), ScreenTimers.ComputeBottomPosition(ScreenTimers.Entries[1], g, 20, 1000));
+            Assert.Equal((100, 775), ScreenTimers.ComputeBottomPosition(ScreenTimers.Entries[2], g, 20, 1000));
         }
 
         [Fact]
