@@ -7,7 +7,7 @@ namespace ClassicUO.Game.Managers
 {
     internal enum TimerShape { Circle, Bar, Numeric }
     internal enum StackDirection { Down, Up, Right, Left }
-    internal enum AnchorKind { None = 0, Serial = 1, Absolute = 2, Self = 3, Viewport = 4 }
+    internal enum AnchorKind { None = 0, Serial = 1, Absolute = 2, Self = 3, Viewport = 4, WindowBottom = 5 }
 
     internal struct ScreenTimerEntry
     {
@@ -221,6 +221,19 @@ namespace ClassicUO.Game.Managers
                 StackDirection.Left  => (group.X - step, group.Y),
                 _ => (group.X, group.Y),
             };
+        }
+
+        /// <summary>
+        /// <see cref="ComputePosition"/> for <see cref="AnchorKind.WindowBottom"/>: the
+        /// entry's Y (or its group's Y) counts up from the bottom edge of the window.
+        /// Stack direction keeps its screen meaning. <paramref name="windowHeight"/> is
+        /// in UI units, the space the timers are drawn in.
+        /// </summary>
+        public static (int x, int y) ComputeWindowBottomPosition(in ScreenTimerEntry e, in TimerGroup group, int extent, int windowHeight)
+        {
+            var (x, y) = ComputePosition(e, group, extent);
+            int anchorY = e.GroupId == 0 || group.GroupId == 0 ? e.Y : group.Y;
+            return (x, windowHeight - anchorY + (y - anchorY));
         }
 
         /// <summary>

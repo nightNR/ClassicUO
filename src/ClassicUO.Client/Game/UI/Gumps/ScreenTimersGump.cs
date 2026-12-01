@@ -83,6 +83,9 @@ namespace ClassicUO.Game.UI.Gumps
                     // Viewport: same fixed X/Y/group math, but relative to the game
                     // viewport's top-left instead - lets a plugin dock a timer to the
                     // world view without caring where toolbars/side panels put it.
+                    // WindowBottom: Y counts up from the window's bottom edge. Resolved
+                    // every frame, so it follows resizes and UI scale changes, which a
+                    // plugin cannot see.
                     StackDirection dir = StackDirection.Down;
                     TimerGroup group = default;
                     if (e.GroupId != 0 && ScreenTimers.TryGetGroup(e.GroupId, out group))
@@ -91,7 +94,17 @@ namespace ClassicUO.Game.UI.Gumps
                     }
 
                     int extent = ScreenTimers.DefaultExtent(e.Shape, dir, e.Width, e.Height);
-                    (px, py) = ScreenTimers.ComputePosition(e, group, extent);
+                    if (e.AnchorKind == AnchorKind.WindowBottom)
+                    {
+                        // Height of the UI render target this gump draws into. It comes from the
+                        // back buffer, which can lag behind the window size.
+                        int uiHeight = (int)(Client.Game.GraphicManager.PreferredBackBufferHeight / Client.Game.DpiScale);
+                        (px, py) = ScreenTimers.ComputeWindowBottomPosition(e, group, extent, uiHeight);
+                    }
+                    else
+                    {
+                        (px, py) = ScreenTimers.ComputePosition(e, group, extent);
+                    }
 
                     if (e.AnchorKind == AnchorKind.Viewport)
                     {

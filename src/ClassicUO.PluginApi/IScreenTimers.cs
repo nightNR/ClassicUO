@@ -18,8 +18,10 @@ public enum PlacementMode { Lone, Stacking }
 /// application window's top-left. Viewport = fixed position relative to the
 /// game viewport's top-left (the world-rendering area, excluding docked UI
 /// chrome) - same X/Y and group semantics as None, just a different origin.
+/// WindowBottom = like None, but Y (or the group's Y) counts up from the window's
+/// bottom edge to the timer's top, whatever the window size and UI scale.
 /// </summary>
-public enum AnchorKind { None = 0, Serial = 1, Absolute = 2, Self = 3, Viewport = 4 }
+public enum AnchorKind { None = 0, Serial = 1, Absolute = 2, Self = 3, Viewport = 4, WindowBottom = 5 }
 
 /// <summary>Why a screen timer was removed.</summary>
 public enum TimerRemoveReason { Expired, RemovedByPlugin, RemovedByUser, AnchorLost }
@@ -38,7 +40,7 @@ public sealed class TimerConfig
     public int Height { get; init; }          // 0 = default per shape
     public string? Label { get; init; }
     public bool ShowTime { get; init; }
-    public AnchorKind Anchor { get; init; }         // None/Viewport => fixed X/Y or group
+    public AnchorKind Anchor { get; init; }         // None/Viewport/WindowBottom => fixed X/Y or group
     public uint AnchorSerial { get; init; }         // Serial kind: mobile/item
     public ushort AnchorX { get; init; }            // Absolute kind: tile
     public ushort AnchorY { get; init; }
